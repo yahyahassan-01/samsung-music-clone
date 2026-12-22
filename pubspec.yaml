@@ -1,0 +1,14 @@
+name: samsung_music_clone
+description: Offline music player.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.9.46
+  audio_service: ^0.18.18
+  shared_preferences: ^2.3.2
+flutter:
+  uses-material-design: true
