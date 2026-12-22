@@ -1,0 +1,51 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack source archive
+        if: hashFiles('source.zip') != ''
+        run: |
+          unzip -o source.zip -d .
+          rm -f source.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add app source" || true
+          git push
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samsung-music-clone-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish release with the APK
+        if: hashFiles('build/app/outputs/flutter-apk/app-release.apk') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v1.0.0 --yes || true
+          gh release create v1.0.0 build/app/outputs/flutter-apk/app-release.apk --title "Samsung Music clone v1.0.0" --notes "Installable debug-signed APK."
