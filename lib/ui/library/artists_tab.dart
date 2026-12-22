@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../common/sort_sheet.dart';
+import 'artist_detail.dart';
 
 class ArtistsTab extends StatelessWidget {
   const ArtistsTab({super.key, required this.query, required this.order});
@@ -13,13 +14,13 @@ class ArtistsTab extends StatelessWidget {
     return ListView.builder(
       itemExtent: 72,
       itemCount: artists.length,
-      itemBuilder: (_, i) {
+      itemBuilder: (context, i) {
         final a = artists[i];
         return ListTile(
           leading: const CircleAvatar(radius: 24, child: Icon(Icons.person)),
           title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text('Albums: ${a.albumCount} · Tracks: ${a.tracks.length}'),
-          onTap: () => player.playList(a.tracks),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ArtistPage(a))),
         );
       },
     );

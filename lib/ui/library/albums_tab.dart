@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../common/sort_sheet.dart';
+import 'album_detail.dart';
 
 class AlbumsTab extends StatelessWidget {
   const AlbumsTab({super.key, required this.query, required this.order});
@@ -18,7 +19,7 @@ class AlbumsTab extends StatelessWidget {
       itemBuilder: (context, i) {
         final a = albums[i];
         return InkWell(
-          onTap: () => player.playList(a.tracks),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AlbumPage(a))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Expanded(
               child: Card(margin: EdgeInsets.zero, child: Center(child: Icon(Icons.album, size: 64))),

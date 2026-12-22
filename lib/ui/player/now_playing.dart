@@ -2,7 +2,9 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../library/tracks_tab.dart';
+import 'equalizer_sheet.dart';
 import 'queue_sheet.dart';
+import 'sleep_timer_sheet.dart';
 
 Route<void> playerRoute() => PageRouteBuilder(
       pageBuilder: (_, __, ___) => const NowPlaying(),
@@ -57,7 +59,6 @@ class _NowPlayingState extends State<NowPlaying> {
           final total = player.duration.inMilliseconds;
           final max = total > 0 ? total.toDouble() : 1.0;
           final value = (drag ?? position.inMilliseconds.toDouble()).clamp(0.0, max);
-          final at = Duration(milliseconds: value.round());
           return Column(children: [
             Slider(
               max: max,
@@ -71,7 +72,7 @@ class _NowPlayingState extends State<NowPlaying> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(time(at)),
+                Text(time(Duration(milliseconds: value.round()))),
                 Text('-${time(Duration(milliseconds: (max - value).round()))}'),
               ]),
             ),
@@ -81,14 +82,14 @@ class _NowPlayingState extends State<NowPlaying> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([player, library]),
+        listenable: Listenable.merge([player, library, handler.sleepAt]),
         builder: (context, _) {
           final item = player.current;
           final track = player.currentTrack;
           final accent = Theme.of(context).colorScheme.primary;
-          final liked = library.playlists
-              .any((p) => p.name == 'Favourites' && p.trackIds.contains(track?.id));
+          final liked = library.playlists.any((p) => p.name == 'Favourites' && p.trackIds.contains(track?.id));
           final side = MediaQuery.sizeOf(context).width - 64;
+          final sleeping = player.sleepEnd != null || handler.sleepAt.value != null;
           return Scaffold(
             appBar: AppBar(
               leading: IconButton(
@@ -117,12 +118,11 @@ class _NowPlayingState extends State<NowPlaying> {
                     ),
                     const SizedBox(height: 24),
                     ListTile(
-                      title: Text(item?.title ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge),
+                      title: Text(item?.title ?? '',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
                       subtitle: Text('${item?.artist ?? ''}\n${item?.album ?? ''}', maxLines: 2),
                       trailing: IconButton(
-                          icon: Icon(liked ? Icons.favorite : Icons.favorite_border,
-                              color: liked ? accent : null),
+                          icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? accent : null),
                           onPressed: favourite),
                     ),
                     seekBar(),
@@ -130,8 +130,7 @@ class _NowPlayingState extends State<NowPlaying> {
                       IconButton(
                           icon: Icon(Icons.shuffle, color: player.shuffle ? accent : null),
                           onPressed: player.toggleShuffle),
-                      IconButton(
-                          iconSize: 40, icon: const Icon(Icons.skip_previous), onPressed: player.previous),
+                      IconButton(iconSize: 40, icon: const Icon(Icons.skip_previous), onPressed: player.previous),
                       IconButton.filled(
                           iconSize: 44,
                           icon: Icon(player.playing ? Icons.pause : Icons.play_arrow),
@@ -145,19 +144,12 @@ class _NowPlayingState extends State<NowPlaying> {
                       ),
                     ]),
                     const SizedBox(height: 16),
-                    Center(
-                      child: PopupMenuButton<int>(
-                        icon: Icon(Icons.bedtime_outlined, color: player.sleepEnd == null ? null : accent),
-                        tooltip: 'Sleep timer',
-                        onSelected: (m) => m == 0
-                            ? player.cancelSleepTimer()
-                            : player.startSleepTimer(Duration(minutes: m)),
-                        itemBuilder: (_) => [
-                          for (final m in [0, 5, 10, 15, 30, 45, 60])
-                            PopupMenuItem(value: m, child: Text(m == 0 ? 'Off' : '$m min'))
-                        ],
-                      ),
-                    ),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                      IconButton(icon: const Icon(Icons.equalizer), onPressed: () => showEqualizerSheet(context)),
+                      IconButton(
+                          icon: Icon(Icons.bedtime_outlined, color: sleeping ? accent : null),
+                          onPressed: () => showSleepTimerSheet(context)),
+                    ]),
                   ],
                 ),
               ),

@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
+
+enum SleepAt { track, album }
 
 class MusicHandler extends BaseAudioHandler with SeekHandler {
   MusicHandler() {
@@ -12,9 +15,14 @@ class MusicHandler extends BaseAudioHandler with SeekHandler {
       mediaItem.add(s.currentSource?.tag as MediaItem?);
       _emit();
     });
+    player
+        .createPositionStream(
+            minPeriod: const Duration(milliseconds: 100), maxPeriod: const Duration(milliseconds: 200))
+        .listen(_checkEnd);
   }
 
   final player = AudioPlayer();
+  final sleepAt = ValueNotifier<SleepAt?>(null);
   var _source = ConcatenatingAudioSource(children: []);
   Timer? _sleep;
 
@@ -63,6 +71,7 @@ class MusicHandler extends BaseAudioHandler with SeekHandler {
 
   void sleepAfter(Duration? delay) {
     _sleep?.cancel();
+    sleepAt.value = null;
     player.setVolume(1);
     if (delay == null) return;
     final end = DateTime.now().add(delay);
@@ -77,6 +86,36 @@ class MusicHandler extends BaseAudioHandler with SeekHandler {
         await player.setVolume(1);
       }
     });
+  }
+
+  void sleepAtEnd(SleepAt mode) {
+    sleepAfter(null);
+    sleepAt.value = mode;
+  }
+
+  Future<void> _checkEnd(Duration position) async {
+    final mode = sleepAt.value;
+    final state = player.sequenceState;
+    final duration = player.duration;
+    if (mode == null || !player.playing || state == null || duration == null) return;
+    if (mode == SleepAt.album) {
+      final order = state.effectiveSequence;
+      final current = state.currentSource;
+      if (current == null) return;
+      final next = order.indexOf(current) + 1;
+      if (next < order.length && (order[next].tag as MediaItem).album == (current.tag as MediaItem).album) {
+        await player.setVolume(1);
+        return;
+      }
+    }
+    final left = (duration - position).inMilliseconds;
+    if (left > 500) {
+      await player.setVolume((left / 10000).clamp(0.0, 1.0));
+    } else {
+      sleepAt.value = null;
+      await player.pause();
+      await player.setVolume(1);
+    }
   }
 
   @override

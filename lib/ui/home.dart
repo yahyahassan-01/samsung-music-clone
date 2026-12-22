@@ -4,6 +4,8 @@ import 'common/search_bar.dart';
 import 'common/sort_sheet.dart';
 import 'library/albums_tab.dart';
 import 'library/artists_tab.dart';
+import 'library/folders_tab.dart';
+import 'library/playlists_tab.dart';
 import 'library/tracks_tab.dart';
 
 class Home extends StatefulWidget {
@@ -30,20 +32,18 @@ class _HomeState extends State<Home> {
                   initial: queries[tab]!,
                   onChanged: (v) => setState(() => queries[tab] = v)),
           actions: [
-            if (tab < 3) ...[
-              IconButton(
-                icon: Icon(queries[tab] == null ? Icons.search : Icons.close),
-                onPressed: () => setState(() => queries[tab] = queries[tab] == null ? '' : null),
-              ),
-              IconButton(
-                icon: const Icon(Icons.sort),
-                onPressed: () async {
-                  final t = tab;
-                  final picked = await showSortSheet(context, sorts[t]);
-                  if (picked != null && mounted) setState(() => sorts[t] = picked);
-                },
-              ),
-            ]
+            IconButton(
+              icon: Icon(queries[tab] == null ? Icons.search : Icons.close),
+              onPressed: () => setState(() => queries[tab] = queries[tab] == null ? '' : null),
+            ),
+            IconButton(
+              icon: const Icon(Icons.sort),
+              onPressed: () async {
+                final t = tab;
+                final picked = await showSortSheet(context, sorts[t]);
+                if (picked != null && mounted) setState(() => sorts[t] = picked);
+              },
+            ),
           ],
         ),
         body: FutureBuilder(
@@ -66,8 +66,8 @@ class _HomeState extends State<Home> {
                 TracksTab(query: queries[0] ?? '', order: sorts[0]),
                 AlbumsTab(query: queries[1] ?? '', order: sorts[1]),
                 ArtistsTab(query: queries[2] ?? '', order: sorts[2]),
-                const Center(child: Text('Playlists')),
-                const Center(child: Text('Folders')),
+                PlaylistsTab(query: queries[3] ?? '', order: sorts[3]),
+                FoldersTab(query: queries[4] ?? '', order: sorts[4]),
               ]),
             );
           },

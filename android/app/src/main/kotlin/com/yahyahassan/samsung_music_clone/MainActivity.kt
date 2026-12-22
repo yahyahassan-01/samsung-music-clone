@@ -41,6 +41,7 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
         WidgetBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        EqualizerBridge.register(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onNewIntent(intent: Intent) {
