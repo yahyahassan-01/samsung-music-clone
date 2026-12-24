@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ui/common/sort_sheet.dart';
 import 'library_repository.dart';
 
+enum WidgetAppearance { automatic, light, dark }
+
 class AppSettings extends ChangeNotifier {
   static const version = '1.0.0';
   static const tabNames = ['Tracks', 'Albums', 'Artists', 'Playlists', 'Folders'];
@@ -25,6 +27,7 @@ class AppSettings extends ChangeNotifier {
   List<SortOrder> sorts = List.filled(5, const SortOrder());
   bool miniProgress = true;
   int sleepMinutes = 30;
+  WidgetAppearance widgetAppearance = WidgetAppearance.automatic;
   bool widgetTransparent = false;
   bool widgetProgress = true;
   late SharedPreferences _prefs;
@@ -46,6 +49,7 @@ class AppSettings extends ChangeNotifier {
       sorts = [for (final s in j['sorts'] as List) SortOrder(TrackSort.values[s[0] as int], s[1] as bool)];
       miniProgress = j['miniProgress'] as bool;
       sleepMinutes = j['sleep'] as int;
+      widgetAppearance = WidgetAppearance.values[j['widgetAppearance'] as int? ?? 0];
       widgetTransparent = j['widgetTransparent'] as bool;
       widgetProgress = j['widgetProgress'] as bool;
     } catch (_) {
@@ -68,6 +72,7 @@ class AppSettings extends ChangeNotifier {
           'sorts': [for (final s in sorts) [s.by.index, s.ascending]],
           'miniProgress': miniProgress,
           'sleep': sleepMinutes,
+          'widgetAppearance': widgetAppearance.index,
           'widgetTransparent': widgetTransparent,
           'widgetProgress': widgetProgress,
         }));

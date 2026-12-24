@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/app_settings.dart';
 import '../main.dart';
+import '../widget/music_widget_bridge.dart';
 import 'common/reorder_tabs.dart';
 import 'common/sort_sheet.dart';
 import 'player/equalizer_sheet.dart';
@@ -28,6 +29,11 @@ class SettingsScreen extends StatelessWidget {
       if (await library.load(force: true)) message = 'Tracks found: ${library.tracks.length}';
     } catch (_) {}
     messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> setWidgetAppearance(WidgetAppearance value) async {
+    await settings.update(() => settings.widgetAppearance = value);
+    await MusicWidgetBridge.setAppearance(value.index);
   }
 
   @override
@@ -67,6 +73,22 @@ class SettingsScreen extends StatelessWidget {
                     }),
                   ),
               ]),
+            ]),
+            section(context, 'Home-screen widget', [
+              const ListTile(title: Text('Widget appearance')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: SegmentedButton<WidgetAppearance>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: WidgetAppearance.automatic, label: Text('Automatic')),
+                    ButtonSegment(value: WidgetAppearance.light, label: Text('Light')),
+                    ButtonSegment(value: WidgetAppearance.dark, label: Text('Dark')),
+                  ],
+                  selected: {settings.widgetAppearance},
+                  onSelectionChanged: (s) => setWidgetAppearance(s.first),
+                ),
+              ),
             ]),
             section(context, 'Bottom tabs', const [ReorderTabs()]),
             section(context, 'Library', [

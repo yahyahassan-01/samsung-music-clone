@@ -11,52 +11,38 @@ import java.util.concurrent.Executors
 
 object WidgetBridge {
     private val io = Executors.newSingleThreadExecutor()
-    private var channel: MethodChannel? = null
-
-    fun command(name: String) {
-        channel?.invokeMethod("command", name)
-    }
 
     fun register(activity: Activity, messenger: BinaryMessenger) {
         val context = activity.applicationContext
-        val created = MethodChannel(messenger, "music/widget")
-        channel = created
-        created.setMethodCallHandler { call, result ->
+        MethodChannel(messenger, "music/widget").setMethodCallHandler { call, result ->
             val prefs = context.getSharedPreferences("music_widget", Context.MODE_PRIVATE)
+            fun apply(block: () -> Unit) {
+                io.execute {
+                    block()
+                    Widgets.refresh(context)
+                }
+                result.success(null)
+            }
             when (call.method) {
-                "update" -> {
-                    val title = call.argument<String>("title")
-                    val artist = call.argument<String>("artist")
-                    val album = call.argument<String>("album")
-                    val playing = call.argument<Boolean>("is_playing") ?: false
-                    val shuffle = call.argument<Boolean>("shuffle") ?: false
-                    val repeat = call.argument<Int>("repeat") ?: 0
+                "update" -> apply {
                     val uri = call.argument<String>("uri")
-                    val artUri = call.argument<String>("art_uri")
-                    io.execute {
-                        val edit = prefs.edit()
-                            .putString("title", title).putString("artist", artist).putString("album", album)
-                            .putBoolean("is_playing", playing).putBoolean("shuffle", shuffle).putInt("repeat", repeat)
-                        if (uri != prefs.getString("uri", null) || prefs.getString("art_path", null) == null) {
-                            edit.putString("uri", uri).putString("art_path", saveArt(context, uri, artUri))
-                        }
-                        edit.apply()
-                        Widgets.refresh(context)
+                    val edit = prefs.edit()
+                        .putString("title", call.argument<String>("title"))
+                        .putString("artist", call.argument<String>("artist"))
+                        .putBoolean("is_playing", call.argument<Boolean>("is_playing") ?: false)
+                        .putLong("position_ms", call.argument<Number>("position_ms")?.toLong() ?: 0L)
+                        .putLong("duration_ms", call.argument<Number>("duration_ms")?.toLong() ?: 0L)
+                    if (uri != prefs.getString("uri", null) || prefs.getString("art_path", null) == null) {
+                        edit.putString("uri", uri).putString("art_path", saveArt(context, uri, call.argument<String>("art_uri")))
                     }
-                    result.success(null)
+                    edit.apply()
                 }
-                "clear" -> {
-                    io.execute {
-                        prefs.edit().clear().apply()
-                        File(context.filesDir, "widget_art.jpg").delete()
-                        Widgets.refresh(context)
-                    }
-                    result.success(null)
+                "appearance" -> apply { prefs.edit().putInt("appearance", call.argument<Int>("mode") ?: 0).apply() }
+                "clear" -> apply {
+                    val mode = prefs.getInt("appearance", 0)
+                    prefs.edit().clear().putInt("appearance", mode).apply()
                 }
-                "requestRefresh" -> {
-                    io.execute { Widgets.refresh(context) }
-                    result.success(null)
-                }
+                "requestRefresh" -> apply {}
                 "consumeOpen" -> {
                     val intent = activity.intent
                     val open = intent.getBooleanExtra("open_player", false) &&
@@ -73,7 +59,7 @@ object WidgetBridge {
         val trackId = Uri.parse(uri).lastPathSegment!!.toLong()
         val albumId = Uri.parse(artUri).lastPathSegment!!.toLong()
         val file = File(context.filesDir, "widget_art.jpg")
-        file.writeBytes(ArtworkLoader.load(context, albumId, trackId, 500)!!)
+        file.writeBytes(ArtworkLoader.load(context, albumId, trackId, 320)!!)
         file.path
     } catch (e: Exception) {
         null
