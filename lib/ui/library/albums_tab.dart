@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../common/sort_sheet.dart';
@@ -21,8 +22,11 @@ class AlbumsTab extends StatelessWidget {
         return InkWell(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AlbumPage(a))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Expanded(
-              child: Card(margin: EdgeInsets.zero, child: Center(child: Icon(Icons.album, size: 64))),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, box) => Art(
+                    size: min(box.maxWidth, box.maxHeight), albumId: a.id, trackId: a.tracks.first.id),
+              ),
             ),
             Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(a.artist,

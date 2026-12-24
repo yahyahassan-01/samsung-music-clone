@@ -61,14 +61,7 @@ class _TracksTabState extends State<TracksTab> {
             final t = list[i];
             final d = t.duration;
             return ListTile(
-              leading: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.music_note),
-              ),
+              leading: Art(size: 48, albumId: t.albumId, trackId: t.id),
               title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: Text('${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}'),

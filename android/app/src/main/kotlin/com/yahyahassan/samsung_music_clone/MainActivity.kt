@@ -19,29 +19,30 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "music/library")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "permission" ->
-                        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) result.success(true)
-                        else if (pending != null) result.success(false)
-                        else {
-                            pending = result
-                            requestPermissions(arrayOf(permission), 1)
-                        }
-                    "scan" -> thread {
-                        try {
-                            val songs = scan()
-                            runOnUiThread { result.success(songs) }
-                        } catch (e: Exception) {
-                            runOnUiThread { result.error("scan", e.message, null) }
-                        }
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "music/library").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "permission" ->
+                    if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) result.success(true)
+                    else if (pending != null) result.success(false)
+                    else {
+                        pending = result
+                        requestPermissions(arrayOf(permission), 1)
                     }
-                    else -> result.notImplemented()
+                "scan" -> thread {
+                    try {
+                        val songs = scan()
+                        runOnUiThread { result.success(songs) }
+                    } catch (e: Exception) {
+                        runOnUiThread { result.error("scan", e.message, null) }
+                    }
                 }
+                else -> result.notImplemented()
             }
-        WidgetBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
-        EqualizerBridge.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
+        WidgetBridge.register(this, messenger)
+        EqualizerBridge.register(messenger)
+        ArtworkLoader.register(applicationContext, messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -58,14 +59,12 @@ class MainActivity : AudioServiceActivity() {
 
     private fun scan(): List<Map<String, Any?>> {
         val columns = mutableListOf(
-            "_id", "title", "artist", "album", "album_id", "duration",
-            "date_added", "track", "year", "_data"
+            "_id", "title", "artist", "album", "album_id", "duration", "date_added", "track", "year", "_data"
         )
         if (Build.VERSION.SDK_INT >= 30) columns.add("genre")
         val out = mutableListOf<Map<String, Any?>>()
         contentResolver.query(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns.toTypedArray(),
-            "is_music != 0", null, null
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns.toTypedArray(), "is_music != 0", null, null
         )?.use { c ->
             fun text(name: String): String? {
                 val i = c.getColumnIndex(name)

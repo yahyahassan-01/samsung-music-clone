@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.*
 import android.net.Uri
-import android.os.Build
-import android.util.Size
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -33,7 +31,7 @@ object WidgetBridge {
                             .putString("title", title).putString("artist", artist)
                             .putBoolean("is_playing", playing)
                             .putLong("position_ms", position).putLong("duration_ms", duration)
-                        if (uri != prefs.getString("uri", null)) {
+                        if (uri != prefs.getString("uri", null) || prefs.getString("art_path", null) == null) {
                             edit.putString("uri", uri).putString("art_path", saveArt(context, uri, artUri))
                         }
                         edit.apply()
@@ -66,17 +64,10 @@ object WidgetBridge {
     }
 
     private fun saveArt(context: Context, uri: String?, artUri: String?): String? = try {
-        val source = if (Build.VERSION.SDK_INT >= 29) {
-            context.contentResolver.loadThumbnail(Uri.parse(uri), Size(256, 256), null)
-        } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            val art = Uri.parse(artUri)
-            context.contentResolver.openInputStream(art)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 256)
-            }
-            context.contentResolver.openInputStream(art)!!.use { BitmapFactory.decodeStream(it, null, options)!! }
-        }
+        val trackId = Uri.parse(uri).lastPathSegment!!.toLong()
+        val albumId = Uri.parse(artUri).lastPathSegment!!.toLong()
+        val bytes = ArtworkLoader.load(context, albumId, trackId, 256)!!
+        val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         val output = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)

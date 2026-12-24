@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../library/tracks_tab.dart';
 import 'equalizer_sheet.dart';
+import 'palette.dart';
 import 'queue_sheet.dart';
 import 'sleep_timer_sheet.dart';
 
@@ -53,7 +54,7 @@ class _NowPlayingState extends State<NowPlaying> {
 
   String time(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  Widget seekBar() => ValueListenableBuilder(
+  Widget seekBar(PaletteColors colors) => ValueListenableBuilder(
         valueListenable: player.position,
         builder: (_, position, __) {
           final total = player.duration.inMilliseconds;
@@ -61,6 +62,8 @@ class _NowPlayingState extends State<NowPlaying> {
           final value = (drag ?? position.inMilliseconds.toDouble()).clamp(0.0, max);
           return Column(children: [
             Slider(
+              activeColor: colors.primary,
+              inactiveColor: colors.primary.withAlpha(60),
               max: max,
               value: value,
               onChanged: (v) => setState(() => drag = v),
@@ -85,76 +88,111 @@ class _NowPlayingState extends State<NowPlaying> {
         listenable: Listenable.merge([player, library, handler.sleepAt]),
         builder: (context, _) {
           final item = player.current;
-          final track = player.currentTrack;
-          final accent = Theme.of(context).colorScheme.primary;
-          final liked = library.playlists.any((p) => p.name == 'Favourites' && p.trackIds.contains(track?.id));
-          final side = MediaQuery.sizeOf(context).width - 64;
-          final sleeping = player.sleepEnd != null || handler.sleepAt.value != null;
-          return Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                  icon: const Icon(Icons.keyboard_arrow_down), onPressed: () => Navigator.pop(context)),
-              actions: [
-                IconButton(icon: const Icon(Icons.queue_music), onPressed: () => showQueueSheet(context)),
-                IconButton(
-                    icon: const Icon(Icons.more_vert),
-                    onPressed: track == null ? null : () => trackSheet(context, track)),
-              ],
-            ),
-            body: SafeArea(
-              child: NotificationListener<ScrollUpdateNotification>(
-                onNotification: onScroll,
-                child: ListView(
-                  controller: scroll,
-                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                  children: [
-                    AnimatedBuilder(
-                      animation: scroll,
-                      builder: (_, child) => Transform.scale(
-                        scale: scroll.hasClients ? (1 - scroll.offset / 600).clamp(0.6, 1.0) : 1,
-                        child: child,
-                      ),
-                      child: Center(child: Art(size: side.clamp(120.0, 420.0))),
-                    ),
-                    const SizedBox(height: 24),
-                    ListTile(
-                      title: Text(item?.title ?? '',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
-                      subtitle: Text('${item?.artist ?? ''}\n${item?.album ?? ''}', maxLines: 2),
-                      trailing: IconButton(
-                          icon: Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? accent : null),
-                          onPressed: favourite),
-                    ),
-                    seekBar(),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                      IconButton(
-                          icon: Icon(Icons.shuffle, color: player.shuffle ? accent : null),
-                          onPressed: player.toggleShuffle),
-                      IconButton(iconSize: 40, icon: const Icon(Icons.skip_previous), onPressed: player.previous),
-                      IconButton.filled(
-                          iconSize: 44,
-                          icon: Icon(player.playing ? Icons.pause : Icons.play_arrow),
-                          onPressed: player.playPause),
-                      IconButton(iconSize: 40, icon: const Icon(Icons.skip_next), onPressed: player.next),
-                      IconButton(
-                        icon: Icon(
-                            player.repeatMode == AudioServiceRepeatMode.one ? Icons.repeat_one : Icons.repeat,
-                            color: player.repeatMode == AudioServiceRepeatMode.none ? null : accent),
-                        onPressed: player.cycleRepeat,
-                      ),
-                    ]),
-                    const SizedBox(height: 16),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                      IconButton(icon: const Icon(Icons.equalizer), onPressed: () => showEqualizerSheet(context)),
-                      IconButton(
-                          icon: Icon(Icons.bedtime_outlined, color: sleeping ? accent : null),
-                          onPressed: () => showSleepTimerSheet(context)),
-                    ]),
-                  ],
-                ),
-              ),
-            ),
+          return PaletteBuilder(
+            albumId: int.tryParse(item?.artUri?.pathSegments.last ?? ''),
+            trackId: item == null ? null : int.tryParse(Uri.parse(item.id).pathSegments.last),
+            builder: screen,
           );
         },
       );
+
+  Widget screen(BuildContext context, PaletteColors colors) {
+    final item = player.current;
+    final track = player.currentTrack;
+    final liked = library.playlists.any((p) => p.name == 'Favourites' && p.trackIds.contains(track?.id));
+    final side = MediaQuery.sizeOf(context).width - 64;
+    final sleeping = player.sleepEnd != null || handler.sleepAt.value != null;
+    final icons = IconThemeData(color: colors.primary);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        iconTheme: icons,
+        actionsIconTheme: icons,
+        leading: IconButton(
+            color: colors.primary,
+            icon: const Icon(Icons.keyboard_arrow_down),
+            onPressed: () => Navigator.pop(context)),
+        actions: [
+          IconButton(
+              color: colors.primary,
+              icon: const Icon(Icons.queue_music),
+              onPressed: () => showQueueSheet(context)),
+          IconButton(
+              color: colors.primary,
+              icon: const Icon(Icons.more_vert),
+              onPressed: track == null ? null : () => trackSheet(context, track)),
+        ],
+      ),
+      body: SafeArea(
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: onScroll,
+          child: ListView(
+            controller: scroll,
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            children: [
+              AnimatedBuilder(
+                animation: scroll,
+                builder: (_, child) => Transform.scale(
+                  scale: scroll.hasClients ? (1 - scroll.offset / 600).clamp(0.6, 1.0) : 1,
+                  child: child,
+                ),
+                child: Center(child: Art(size: side.clamp(120.0, 420.0))),
+              ),
+              const SizedBox(height: 24),
+              ListTile(
+                title: Text(item?.title ?? '',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+                subtitle: Text('${item?.artist ?? ''}\n${item?.album ?? ''}', maxLines: 2),
+                trailing: IconButton(
+                    color: liked ? colors.accent : colors.primary,
+                    icon: Icon(liked ? Icons.favorite : Icons.favorite_border),
+                    onPressed: favourite),
+              ),
+              seekBar(colors),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                IconButton(
+                    icon: Icon(Icons.shuffle, color: player.shuffle ? colors.accent : null),
+                    onPressed: player.toggleShuffle),
+                IconButton(
+                    iconSize: 40,
+                    color: colors.primary,
+                    icon: const Icon(Icons.skip_previous),
+                    onPressed: player.previous),
+                IconButton.filled(
+                    style: IconButton.styleFrom(
+                        backgroundColor: colors.primary, foregroundColor: colors.onPrimary),
+                    iconSize: 44,
+                    icon: Icon(player.playing ? Icons.pause : Icons.play_arrow),
+                    onPressed: player.playPause),
+                IconButton(
+                    iconSize: 40,
+                    color: colors.primary,
+                    icon: const Icon(Icons.skip_next),
+                    onPressed: player.next),
+                IconButton(
+                  icon: Icon(player.repeatMode == AudioServiceRepeatMode.one ? Icons.repeat_one : Icons.repeat,
+                      color: player.repeatMode == AudioServiceRepeatMode.none ? null : colors.accent),
+                  onPressed: player.cycleRepeat,
+                ),
+              ]),
+              const SizedBox(height: 16),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                IconButton(
+                    color: colors.primary,
+                    icon: const Icon(Icons.equalizer),
+                    onPressed: () => showEqualizerSheet(context)),
+                IconButton(
+                    color: sleeping ? colors.accent : colors.primary,
+                    icon: Icon(sleeping ? Icons.bedtime : Icons.bedtime_outlined),
+                    onPressed: () => showSleepTimerSheet(context)),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -26,7 +26,7 @@ class ArtistPage extends StatelessWidget {
                 child: SizedBox(
                   width: 128,
                   child: Column(children: [
-                    const Art(size: 112),
+                    Art(size: 112, albumId: albums[i].id, trackId: albums[i].tracks.first.id),
                     Text(albums[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
                 ),

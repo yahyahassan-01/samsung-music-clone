@@ -28,7 +28,7 @@ class TrackRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tracks[index];
     return ListTile(
-      leading: const Art(size: 48),
+      leading: Art(size: 48, albumId: t.albumId, trackId: t.id),
       title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text('${t.artist} · ${clock(t.duration)}', maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: trailing,
@@ -53,7 +53,7 @@ class DetailPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [
-                const Art(size: 220),
+                Art(size: 220, albumId: tracks.firstOrNull?.albumId ?? -1, trackId: tracks.firstOrNull?.id ?? -1),
                 const SizedBox(height: 16),
                 Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
                 Text(subtitle, textAlign: TextAlign.center),

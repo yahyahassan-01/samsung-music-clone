@@ -1,20 +1,29 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import '../../data/artwork.dart';
 import '../../main.dart';
 import 'now_playing.dart';
 
 class Art extends StatelessWidget {
-  const Art({super.key, required this.size});
+  const Art({super.key, required this.size, this.albumId, this.trackId});
   final double size;
+  final int? albumId, trackId;
+
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(size / 8)),
-        child: Icon(Icons.music_note, size: size / 2),
-      );
+  Widget build(BuildContext context) {
+    if (albumId != null || size <= 150) return Artwork(size: size, albumId: albumId, trackId: trackId);
+    return ListenableBuilder(
+      listenable: player,
+      builder: (_, __) {
+        final item = player.current;
+        return Artwork(
+          size: size,
+          albumId: int.tryParse(item?.artUri?.pathSegments.last ?? ''),
+          trackId: item == null ? null : int.tryParse(Uri.parse(item.id).pathSegments.last),
+        );
+      },
+    );
+  }
 }
 
 class MiniPlayer extends StatefulWidget {
@@ -60,13 +69,16 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   ),
                   ListTile(
                     onTap: open,
-                    leading: const Art(size: 44),
+                    leading: Art(
+                      size: 40,
+                      albumId: int.tryParse(item.artUri?.pathSegments.last ?? ''),
+                      trackId: int.tryParse(Uri.parse(item.id).pathSegments.last),
+                    ),
                     title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(item.artist ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       IconButton(
-                          icon: Icon(player.playing ? Icons.pause : Icons.play_arrow),
-                          onPressed: player.playPause),
+                          icon: Icon(player.playing ? Icons.pause : Icons.play_arrow), onPressed: player.playPause),
                       IconButton(icon: const Icon(Icons.skip_next), onPressed: player.next),
                     ]),
                   ),
