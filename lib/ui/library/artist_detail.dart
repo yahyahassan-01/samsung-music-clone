@@ -1,7 +1,34 @@
 import 'package:flutter/material.dart';
+import '../../data/artist_images.dart';
 import '../../data/models.dart';
 import '../../main.dart';
 import 'album_detail.dart';
+
+Future<void> changePicture(BuildContext context, Artist artist, {required bool set}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await (set ? artistImages.pick(artist.name) : artistImages.remove(artist.name));
+  } catch (_) {
+    messenger.showSnackBar(const SnackBar(content: Text('Could not change the picture')));
+  }
+}
+
+void artistSheet(BuildContext context, Artist artist) => showModalBottomSheet(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final set in [true, false])
+            if (set || artistImages.path(artist.name) != null)
+              ListTile(
+                title: Text(set ? 'Set picture' : 'Remove picture'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  changePicture(context, artist, set: set);
+                },
+              ),
+        ]),
+      ),
+    );
 
 class ArtistPage extends StatelessWidget {
   const ArtistPage(this.artist, {super.key});
@@ -14,6 +41,11 @@ class ArtistPage extends StatelessWidget {
       title: artist.name,
       subtitle: summary(artist.tracks),
       tracks: artist.tracks,
+      header: GestureDetector(
+          onTap: () => changePicture(context, artist, set: true), child: ArtistAvatar(artist, size: 220)),
+      actions: [
+        IconButton(icon: const Icon(Icons.more_vert), onPressed: () => artistSheet(context, artist)),
+      ],
       slivers: [
         SliverToBoxAdapter(
           child: SizedBox(

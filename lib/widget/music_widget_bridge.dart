@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -10,11 +9,26 @@ class MusicWidgetBridge {
 
   static void attach(AudioHandler handler, VoidCallback openPlayer) {
     _handler = handler;
-    handler.mediaItem.listen((_) => push());
-    handler.playbackState.map((s) => (s.playing, s.updatePosition)).distinct().listen((_) => push());
-    Timer.periodic(const Duration(seconds: 5), (_) {
-      if (handler.playbackState.value.playing) push();
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'command') return;
+      final state = handler.playbackState.value;
+      if (call.arguments == 'shuffle') {
+        await handler.setShuffleMode(state.shuffleMode == AudioServiceShuffleMode.none
+            ? AudioServiceShuffleMode.all
+            : AudioServiceShuffleMode.none);
+      } else {
+        await handler.setRepeatMode(switch (state.repeatMode) {
+          AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
+          AudioServiceRepeatMode.all => AudioServiceRepeatMode.one,
+          _ => AudioServiceRepeatMode.none,
+        });
+      }
     });
+    handler.mediaItem.listen((_) => push());
+    handler.playbackState
+        .map((s) => (s.playing, s.shuffleMode, s.repeatMode))
+        .distinct()
+        .listen((_) => push());
     Future<void> checkOpen() async {
       if (await _channel.invokeMethod<bool>('consumeOpen') == true) openPlayer();
     }
@@ -34,9 +48,14 @@ class MusicWidgetBridge {
     await _invoke('update', {
       'title': item.title,
       'artist': item.artist,
+      'album': item.album,
       'is_playing': state.playing,
-      'position_ms': state.position.inMilliseconds,
-      'duration_ms': item.duration?.inMilliseconds ?? 0,
+      'shuffle': state.shuffleMode != AudioServiceShuffleMode.none,
+      'repeat': switch (state.repeatMode) {
+        AudioServiceRepeatMode.none => 0,
+        AudioServiceRepeatMode.one => 2,
+        _ => 1,
+      },
       'uri': item.id,
       'art_uri': item.artUri?.toString(),
     });

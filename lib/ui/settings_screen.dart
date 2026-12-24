@@ -36,6 +36,7 @@ class SettingsScreen extends StatelessWidget {
         body: ListenableBuilder(
           listenable: settings,
           builder: (context, _) => ListView(padding: const EdgeInsets.all(8), children: [
+            Center(child: Image.asset('assets/logo.png', height: 80, cacheHeight: 240)),
             section(context, 'Appearance', [
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -59,8 +60,7 @@ class SettingsScreen extends StatelessWidget {
                   IconButton(
                     color: AppSettings.accents[i],
                     iconSize: 32,
-                    icon: Icon(
-                        !settings.followArtwork && settings.accent == i ? Icons.check_circle : Icons.circle),
+                    icon: Icon(!settings.followArtwork && settings.accent == i ? Icons.check_circle : Icons.circle),
                     onPressed: () => settings.update(() {
                       settings.accent = i;
                       settings.followArtwork = false;

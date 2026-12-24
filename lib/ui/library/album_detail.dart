@@ -39,21 +39,30 @@ class TrackRow extends StatelessWidget {
 }
 
 class DetailPage extends StatelessWidget {
-  const DetailPage({super.key, required this.title, required this.subtitle, required this.tracks, required this.slivers});
+  const DetailPage(
+      {super.key,
+      required this.title,
+      required this.subtitle,
+      required this.tracks,
+      required this.slivers,
+      this.header,
+      this.actions = const []});
   final String title, subtitle;
   final List<Track> tracks;
-  final List<Widget> slivers;
+  final List<Widget> slivers, actions;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(actions: actions),
         bottomNavigationBar: const SafeArea(child: MiniPlayer()),
         body: CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [
-                Art(size: 220, albumId: tracks.firstOrNull?.albumId ?? -1, trackId: tracks.firstOrNull?.id ?? -1),
+                header ??
+                    Art(size: 220, albumId: tracks.firstOrNull?.albumId ?? -1, trackId: tracks.firstOrNull?.id ?? -1),
                 const SizedBox(height: 16),
                 Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
                 Text(subtitle, textAlign: TextAlign.center),
