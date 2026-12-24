@@ -2,4 +2,7 @@
     <color name="widget_capsule">#F2F4F4F6</color>
     <color name="widget_text">#17171A</color>
     <color name="widget_accent">#6C5CE7</color>
+    <color name="widget_bg">#F2F4F4F6</color>
+    <color name="widget_track">#33000000</color>
+    <color name="widget_subtext">#8A8A93</color>
 </resources>
